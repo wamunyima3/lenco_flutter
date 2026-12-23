@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lenco_flutter/lenco_flutter.dart';
@@ -266,6 +267,28 @@ void main() {
       await tester.pumpWidget(const LencoPayButton());
       expect('${tester.takeException()}', contains('LencoCheckoutScope'));
     });
+  });
+
+  testWidgets('works in an app without this Material library', (tester) async {
+    // As in apps that use package:material_ui or Cupertino.
+    final checkout = fakeCheckout(FakeGateway(status: ['successful']));
+    addTearDown(checkout.dispose);
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+          settings: settings,
+          pageBuilder: (context, _, _) => builder(context),
+        ),
+        home: LencoCheckout(controller: checkout),
+      ),
+    );
+    await tester.enterText(_field(LencoCheckoutField.phone), '0961111112');
+    await tester.pump();
+    await tester.tap(find.byType(LencoPayButton));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Payment successful'), findsOneWidget);
   });
 
   group('accessibility', () {

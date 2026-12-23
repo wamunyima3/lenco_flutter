@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:lenco_flutter/src/ui/checkout_scope.dart';
 import 'package:lenco_flutter/src/ui/checkout_state.dart';
 import 'package:lenco_flutter/src/ui/checkout_theme.dart';
+import 'package:lenco_flutter/src/ui/material.dart';
 
 /// Starts the payment. Disabled until the form is complete.
 class LencoPayButton extends StatelessWidget {

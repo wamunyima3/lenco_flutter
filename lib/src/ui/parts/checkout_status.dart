@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:lenco_flutter/lenco_flutter.dart';
 import 'package:lenco_flutter/src/ui/checkout_builders.dart';
 import 'package:lenco_flutter/src/ui/checkout_scope.dart';
 import 'package:lenco_flutter/src/ui/checkout_state.dart';
 import 'package:lenco_flutter/src/ui/checkout_theme.dart';
+import 'package:lenco_flutter/src/ui/material.dart';
 import 'package:lenco_flutter/src/ui/parts/otp_form.dart';
 
 /// Tells the customer what is happening after the payment was sent.

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:lenco_flutter/lenco_flutter.dart';
 import 'package:lenco_flutter/src/ui/checkout_builders.dart';
 import 'package:lenco_flutter/src/ui/checkout_controller.dart';
@@ -6,6 +5,7 @@ import 'package:lenco_flutter/src/ui/checkout_scope.dart';
 import 'package:lenco_flutter/src/ui/checkout_state.dart';
 import 'package:lenco_flutter/src/ui/checkout_strings.dart';
 import 'package:lenco_flutter/src/ui/checkout_theme.dart';
+import 'package:lenco_flutter/src/ui/material.dart';
 import 'package:lenco_flutter/src/ui/parts/checkout_form.dart';
 import 'package:lenco_flutter/src/ui/parts/checkout_status.dart';
 import 'package:lenco_flutter/src/ui/payment_method.dart';
@@ -116,27 +116,62 @@ class _LencoCheckoutState extends State<LencoCheckout> {
       strings: widget.strings,
       builders: widget.builders,
       onAuthorize: widget.onAuthorize,
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: widget.padding,
-          child: Center(
-            heightFactor: 1,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: LencoCheckoutTheme.of(context).maxWidth,
-              ),
-              child: ListenableBuilder(
-                listenable: widget.controller,
-                builder: (context, _) => switch (widget.controller.state) {
-                  LencoCheckoutEditing() ||
-                  LencoCheckoutSubmitting() => const LencoCheckoutForm(),
-                  _ => LencoCheckoutStatus(onDone: widget.onDone),
-                },
+      child: _MaterialHost(
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: widget.padding,
+            child: Center(
+              heightFactor: 1,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: LencoCheckoutTheme.of(context).maxWidth,
+                ),
+                child: ListenableBuilder(
+                  listenable: widget.controller,
+                  builder: (context, _) => switch (widget.controller.state) {
+                    LencoCheckoutEditing() ||
+                    LencoCheckoutSubmitting() => const LencoCheckoutForm(),
+                    _ => LencoCheckoutStatus(onDone: widget.onDone),
+                  },
+                ),
               ),
             ),
           ),
         ),
       ),
     );
+  }
+}
+
+/// Supplies what Material widgets need when the app does not.
+///
+/// Apps built on `package:material_ui`, Cupertino or plain widgets have no
+/// `Material`, `Theme` or `MaterialLocalizations` that this library can see.
+class _MaterialHost extends StatelessWidget {
+  const _MaterialHost({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasTheme = context.findAncestorWidgetOfExactType<Theme>() != null;
+    final hasText =
+        Localizations.of<MaterialLocalizations>(
+          context,
+          MaterialLocalizations,
+        ) !=
+        null;
+    final host = Material(
+      // Without the app's theme, paint a background that suits our text.
+      type: hasTheme ? MaterialType.transparency : MaterialType.canvas,
+      child: child,
+    );
+    return hasText
+        ? host
+        : Localizations.override(
+            context: context,
+            delegates: const [DefaultMaterialLocalizations.delegate],
+            child: host,
+          );
   }
 }

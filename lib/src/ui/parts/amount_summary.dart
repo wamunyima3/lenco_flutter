@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:lenco_flutter/src/ui/checkout_scope.dart';
 import 'package:lenco_flutter/src/ui/checkout_theme.dart';
+import 'package:lenco_flutter/src/ui/material.dart';
 
 /// Shows how much the customer will pay.
 class LencoAmountSummary extends StatelessWidget {

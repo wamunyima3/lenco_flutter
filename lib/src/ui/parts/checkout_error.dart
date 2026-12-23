@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:lenco_flutter/src/ui/checkout_scope.dart';
 import 'package:lenco_flutter/src/ui/checkout_state.dart';
 import 'package:lenco_flutter/src/ui/checkout_theme.dart';
+import 'package:lenco_flutter/src/ui/material.dart';
 
 /// Explains why the last attempt was rejected. Empty when nothing is wrong.
 class LencoCheckoutError extends StatelessWidget {

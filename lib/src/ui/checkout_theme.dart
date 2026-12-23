@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:lenco_flutter/src/ui/material.dart';
 
 /// Look of the checkout.
 ///

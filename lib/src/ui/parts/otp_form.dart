@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:lenco_flutter/src/ui/checkout_scope.dart';
 import 'package:lenco_flutter/src/ui/checkout_theme.dart';
+import 'package:lenco_flutter/src/ui/material.dart';
 import 'package:lenco_flutter/src/ui/parts/checkout_error.dart';
 
 /// Asks for the one-time password some operators send.

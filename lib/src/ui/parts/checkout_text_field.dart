@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lenco_flutter/lenco_flutter.dart';
 import 'package:lenco_flutter/src/ui/card_input.dart';
 import 'package:lenco_flutter/src/ui/checkout_controller.dart';
 import 'package:lenco_flutter/src/ui/checkout_scope.dart';
+import 'package:lenco_flutter/src/ui/material.dart';
 
 /// One text field of the checkout, connected to the controller.
 ///

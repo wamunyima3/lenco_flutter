@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:lenco_flutter/src/ui/card_input.dart';
 import 'package:lenco_flutter/src/ui/checkout_scope.dart';
 import 'package:lenco_flutter/src/ui/checkout_state.dart';
 import 'package:lenco_flutter/src/ui/checkout_theme.dart';
+import 'package:lenco_flutter/src/ui/material.dart';
 import 'package:lenco_flutter/src/ui/parts/amount_summary.dart';
 import 'package:lenco_flutter/src/ui/parts/checkout_error.dart';
 import 'package:lenco_flutter/src/ui/parts/checkout_text_field.dart';

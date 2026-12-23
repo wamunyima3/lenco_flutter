@@ -62,6 +62,10 @@ final appTheme = theme.copyWith(
 );
 ```
 
+If your app uses `package:material_ui`, the checkout works but cannot see your
+theme, because that package has its own `Theme` class. Wrap the checkout in the
+`Theme` from `package:flutter/material.dart` to style it.
+
 ## Change or translate the text
 
 ```dart

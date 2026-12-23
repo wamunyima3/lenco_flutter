@@ -47,6 +47,7 @@ const _context = '''
 // ignore_for_file: public_member_api_docs, unnecessary_lambdas
 // ignore_for_file: avoid_redundant_argument_values, unawaited_futures
 // ignore_for_file: cascade_invocations, unused_import, discarded_futures
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:lenco_flutter/lenco_flutter.dart';
 import 'package:lenco_flutter/lenco_flutter_ui.dart';
