@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.1] - 2026-12-23
+
+### Fixed
+
+- Looking up a payment Lenco does not know throws `LencoNotFoundException`.
+  Lenco sends 400 for this, not 404, so the checkout and `watchCollection`
+  stopped with an error instead of checking again (#5)
+
+### Added
+
+- `LencoAuthenticationException.isIpAddressRefused`, and an error that explains
+  what to do when Lenco refuses your IP address (#5)
+- A guide to running your own server, with an example in `example/server` (#5)
+
 ## [3.0.0] - 2026-12-23
 
 A rewrite that matches Lenco's v2 API. Read the

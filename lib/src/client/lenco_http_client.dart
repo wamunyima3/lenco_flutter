@@ -229,6 +229,16 @@ class LencoHttpClient {
     };
     final errorCode = json?['errorCode']?.toString();
     throw switch (status) {
+      400 when method == 'GET' && _isNotFound(errorCode, message) =>
+        LencoNotFoundException(
+          message,
+          statusCode: status,
+          errorCode: errorCode,
+          response: json,
+          method: method,
+          endpoint: path,
+          requestId: requestId,
+        ),
       400 || 422 => LencoValidationException(
         message,
         statusCode: status,
@@ -327,4 +337,10 @@ class LencoHttpClient {
     final body = json == null ? '' : ' ${jsonEncode(LogRedactor.redact(json))}';
     logger('[Lenco] $summary$body');
   }
+
+  /// Lenco answers 400 with a general error, not 404, for an unknown payment.
+  static bool _isNotFound(String? errorCode, String message) =>
+      errorCode == LencoErrorCode.notFound.value ||
+      (errorCode == LencoErrorCode.general.value &&
+          message.toLowerCase().contains('not found'));
 }
