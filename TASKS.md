@@ -37,7 +37,7 @@ unauthenticated route probes of `sandbox.lenco.co` (404 = no such route,
 - [x] T3 One HTTP client: correct hosts, safe retries, reusable after close, redacted logs, typed errors
 - [x] T4 Models that match real responses and keep the raw JSON
 - [x] T5 Services with exact request parity, checked against the spec snapshot
-- [ ] T6 Card encryption (JWE) and webhook verification
+- [x] T6 Card encryption (JWE) and webhook verification
 - [ ] T7 Optional checkout UI, replaceable down to each part
 - [ ] T8 End-to-end tests: local fake Lenco server, plus a sandbox suite that needs a key
 - [ ] T9 Example, docs, author URL, changelog, version
