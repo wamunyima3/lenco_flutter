@@ -142,6 +142,11 @@ print(response.data);
 
 ## Test your integration
 
+Mobile money is confirmed against Lenco's live API. Card payments, one-time
+passwords and transfers are not yet, so try them in the sandbox before you go
+live, and [report](https://github.com/wamunyima3/lenco_flutter/issues) anything
+that differs.
+
 Sandbox test numbers, from [Lenco's docs](https://lenco-api.readme.io/v2.0/reference/test-cards-and-accounts):
 
 | Phone | Operator | Result |

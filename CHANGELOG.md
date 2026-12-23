@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [3.0.0] - Unreleased
+## [3.0.0] - 2026-12-23
 
 A rewrite that matches Lenco's v2 API. Read the
 [migration guide](https://github.com/wamunyima3/lenco_flutter/blob/main/doc/migrating_to_v3.md)
@@ -37,6 +37,15 @@ before upgrading, **especially if you send amounts in minor units**.
 - Everything for API v1, virtual accounts, Lenco Money and bulk transfers, which
   do not exist in Lenco v2
 - Generated code and the `equatable` and `json_annotation` dependencies
+
+### Known limits
+
+- Mobile money is confirmed against Lenco's live API. Card payments, one-time
+  passwords and transfers follow Lenco's docs and are tested against a local
+  copy of the API, but not yet against Lenco itself
+- `getSettlements` can time out, because Lenco's live endpoint did not respond
+  when tested. `getSettlementById` works, and each paid collection includes its
+  settlement
 
 ## [2.3.1] - 2025-01-14
 
