@@ -101,6 +101,44 @@ void main() {
       });
     }
 
+    test('an unknown payment is not found, though Lenco sends 400', () async {
+      final server = RecordingClient.json({
+        'status': false,
+        'message': 'Collection details was not found',
+        'errorCode': '10',
+      }, status: 400);
+      final error = await _failure(
+        server.lenco().collections.getCollectionStatus('ref-1'),
+      );
+      expect(error, isA<LencoNotFoundException>());
+      expect(error.statusCode, 400);
+      // A rejected payment is still a rejected payment.
+      expect(
+        await _failure(_collect(server.lenco())),
+        isA<LencoValidationException>(),
+      );
+    });
+
+    test('a refused IP address says how to fix it', () async {
+      Future<LencoException> failure(String message) => _failure(
+        RecordingClient.json({
+          'status': false,
+          'message': message,
+          'errorCode': '09',
+        }, status: 401).lenco().banks.getBanks(),
+      );
+      for (final message in [
+        'IP Address is not whitelisted',
+        'No IP Address has been whitelisted',
+      ]) {
+        final error = await failure(message) as LencoAuthenticationException;
+        expect(error.isIpAddressRefused, isTrue);
+        expect(error.message, message);
+        expect('$error', contains('doc/server.md'));
+      }
+      expect('${await failure('Unauthorized')}', isNot(contains('server.md')));
+    });
+
     test('an HTML error page keeps its HTTP status', () async {
       final server = RecordingClient(
         (_) => http.Response('<html>Bad gateway</html>', 502),

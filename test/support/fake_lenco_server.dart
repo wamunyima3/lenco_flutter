@@ -171,7 +171,10 @@ class FakeLencoServer {
   /// Mobile money payments finish on the second check.
   (int, Object?) _status(String reference) {
     final collection = collections[reference];
-    if (collection == null) return _error(404, 'Collection not found', '11');
+    // The live API answers an unknown reference this way.
+    if (collection == null) {
+      return _error(400, 'Collection details was not found', '10');
+    }
     final answer = ok({...collection});
     if (collection['status'] == 'pay-offline') {
       _finish(reference, _outcomes[reference]!);

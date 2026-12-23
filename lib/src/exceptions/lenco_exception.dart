@@ -150,9 +150,23 @@ class LencoAuthenticationException extends LencoException {
 
   @override
   String get _name => 'LencoAuthenticationException';
+
+  /// Whether Lenco refused the caller's IP address, not the API key.
+  bool get isIpAddressRefused {
+    final text = message.toLowerCase();
+    return text.contains('ip address') && text.contains('whitelisted');
+  }
+
+  @override
+  String toString() => isIpAddressRefused
+      ? '${super.toString()}\nLenco only accepts this API key from IP addresses '
+            'you have whitelisted, so it cannot work from customers\' devices. '
+            'Send requests through your own server: '
+            'https://github.com/wamunyima3/lenco_flutter/blob/main/doc/server.md'
+      : super.toString();
 }
 
-/// The resource does not exist (404).
+/// The resource does not exist (404, or 400 for an unknown payment).
 class LencoNotFoundException extends LencoException {
   /// Creates a not-found exception.
   const LencoNotFoundException(

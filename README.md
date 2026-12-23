@@ -6,7 +6,8 @@
 
 Accept mobile money and card payments, send transfers and verify webhooks with
 [Lenco](https://lenco.co), in Zambia and Malawi. Unofficial, and made by
-[Wamunyima Mukelabai](https://www.wamunyimamukelabai.com/).
+[Wamunyima Mukelabai](https://www.wamunyimamukelabai.com/). Not affiliated with or
+endorsed by Lenco.
 
 - **Everything the API returns.** Typed models, plus the untouched JSON in `raw`.
 - **Safe with money.** A payment is never repeated when its outcome is unknown.
@@ -16,6 +17,12 @@ Accept mobile money and card payments, send transfers and verify webhooks with
 - **All platforms.** Android, iOS, web, macOS, Windows and Linux.
 
 Upgrading from v2? Read the [migration guide](https://github.com/wamunyima3/lenco_flutter/blob/main/doc/migrating_to_v3.md).
+
+> **Releasing an app? You need a small server.** Lenco can refuse requests from
+> IP addresses you have not whitelisted, so an app that calls it directly may
+> work for you and fail for your customers. The
+> [server guide](https://github.com/wamunyima3/lenco_flutter/blob/main/doc/server.md)
+> has one you can copy.
 
 ## Install
 
@@ -86,6 +93,8 @@ final lenco = LencoClient.proxy(
 ```
 
 The rest of the SDK works the same. The
+[server guide](https://github.com/wamunyima3/lenco_flutter/blob/main/doc/server.md)
+has an example backend. The
 [security guide](https://github.com/wamunyima3/lenco_flutter/blob/main/doc/security.md)
 explains what the backend must do, and how to verify webhooks.
 
@@ -120,7 +129,7 @@ try {
 |---|---|
 | `LencoValidationException` | Lenco rejected the request (400, 422) |
 | `LencoAuthenticationException` | Bad key, or an IP address that is not allowed (401, 403) |
-| `LencoNotFoundException` | No such record (404) |
+| `LencoNotFoundException` | No such record (404, or 400 for an unknown payment) |
 | `LencoRateLimitException` | Too many requests (429) |
 | `LencoServerException` | Lenco had a problem (5xx) |
 | `LencoNetworkException` | Offline, or no answer in time |
