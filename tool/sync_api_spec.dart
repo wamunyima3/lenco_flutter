@@ -119,9 +119,7 @@ Object? _example(Map<String, dynamic> operation) {
   final raw = (examples?.values.firstOrNull as Map?)?['value'] as String?;
   if (raw == null) return null;
   // Some published examples have trailing commas.
-  return jsonDecode(
-    raw.replaceAllMapped(RegExp(r',(\s*[}\]])'), (m) => m[1]!),
-  );
+  return jsonDecode(raw.replaceAllMapped(RegExp(r',(\s*[}\]])'), (m) => m[1]!));
 }
 
 Object? _dig(Map<String, dynamic> root, List<String> path) {

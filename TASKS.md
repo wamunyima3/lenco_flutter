@@ -41,5 +41,5 @@ unauthenticated route probes of `sandbox.lenco.co` (404 = no such route,
 - [x] T7 Optional checkout UI, replaceable down to each part
 - [x] T8 End-to-end tests: local fake Lenco server, plus a sandbox suite that needs a key
 - [x] T9 Example, docs, author URL, changelog, version
-- [ ] T10 Guardrails: strict lints, CI, coverage floor, pana score, scheduled drift check
+- [x] T10 Guardrails: strict lints, CI, coverage floor, pana score, scheduled drift check
 - [ ] T11 Final review and pull request
