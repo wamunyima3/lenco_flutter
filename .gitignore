@@ -35,10 +35,9 @@ coverage/
 # Test related
 test/.test_coverage.dart
 
-# Generated files
-*.g.dart
-*.freezed.dart
-*.mocks.dart
+# Secrets
+.env
+.env.*
 
 # Integration test (may contain API keys)
 test_integration.dart

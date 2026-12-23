@@ -1,218 +1,85 @@
-# Lenco Flutter - Quick Reference Card
+# Quick reference
 
-## Installation
+Every method, and the Lenco v2 endpoint it calls. `lenco` is a `LencoClient`.
 
-```yaml
-dependencies:
-  lenco_flutter: ^1.0.0
-```
+| Method | Endpoint |
+|---|---|
+| **`lenco.collections`** | |
+| `createMobileMoneyCollection` | `POST /collections/mobile-money` |
+| `submitMobileMoneyOtp` | `POST /collections/mobile-money/submit-otp` |
+| `createCardCollection` | `GET /encryption-key`, then `POST /collections/card` |
+| `createEncryptedCardCollection` | `POST /collections/card` |
+| `getCollections` | `GET /collections` |
+| `getCollectionById` | `GET /collections/{id}` |
+| `getCollectionStatus`, `watchCollection` | `GET /collections/status/{reference}` |
+| **`lenco.transfers`** | |
+| `transferToBankAccount` | `POST /transfers/bank-account` |
+| `transferToMobileMoney` | `POST /transfers/mobile-money` |
+| `transferToLencoMerchant` | `POST /transfers/lenco-merchant` |
+| `transferBetweenAccounts` | `POST /transfers/account` |
+| `getTransfers` | `GET /transfers` |
+| `getTransferById` | `GET /transfers/{id}` |
+| `getTransferStatus` | `GET /transfers/status/{reference}` |
+| **`lenco.transferRecipients`** | |
+| `createBankAccountRecipient` | `POST /transfer-recipients/bank-account` |
+| `createMobileMoneyRecipient` | `POST /transfer-recipients/mobile-money` |
+| `createLencoMerchantRecipient` | `POST /transfer-recipients/lenco-merchant` |
+| `getRecipients` | `GET /transfer-recipients` |
+| `getRecipientById` | `GET /transfer-recipients/{id}` |
+| **`lenco.resolve`** | |
+| `bankAccount` | `POST /resolve/bank-account` |
+| `mobileMoney` | `POST /resolve/mobile-money` |
+| `lencoMerchant` | `POST /resolve/lenco-merchant` |
+| **`lenco.accounts`** | |
+| `getAccounts` | `GET /accounts` |
+| `getAccountById` | `GET /accounts/{id}` |
+| `getAccountBalance` | `GET /accounts/{id}/balance` |
+| **`lenco.transactions`** | |
+| `getTransactions` | `GET /transactions` |
+| `getTransactionById` | `GET /transactions/{id}` |
+| **`lenco.settlements`** | |
+| `getSettlements` | `GET /settlements` |
+| `getSettlementById` | `GET /settlements/{id}` |
+| **`lenco.banks`** | |
+| `getBanks` | `GET /banks` |
+| **`lenco.encryption`** | |
+| `getEncryptionKey` | `GET /encryption-key` |
 
-```bash
-flutter pub get
-```
+## Common tasks
 
-## Initialization
+Check a name before sending money:
 
 ```dart
-import 'package:lenco_flutter/lenco_flutter.dart';
-
-// Production
-final lenco = LencoClient.production(apiKey: 'your-api-key');
-
-// Sandbox (Testing)
-final lenco = LencoClient.sandbox(apiKey: 'test-api-key');
-```
-
-## Common Operations
-
-### Get Accounts
-
-```dart
-final accounts = await lenco.accounts.getAccounts();
-```
-
-### Get Account Balance
-
-```dart
-final balance = await lenco.accounts.getAccountBalance('account-id');
-print('Available: ${balance['available']}');
-```
-
-### Get Transactions
-
-```dart
-final transactions = await lenco.transactions.getTransactions(
-  accountId: 'account-id',
-  limit: 50,
-  type: 'credit', // or 'debit'
+final account = await lenco.resolve.mobileMoney(
+  phone: '0961111111',
+  operator: MobileMoneyOperator.mtn,
 );
+print(account.accountName);
 ```
 
-### Verify Account
+Read every page of a list:
 
 ```dart
-final name = await lenco.payments.verifyAccountName(
-  accountNumber: '1234567890',
-  bankCode: '044',
-);
-```
-
-### Get Banks
-
-```dart
-final banks = await lenco.payments.getBanks();
-```
-
-### Initiate Payment
-
-```dart
-final payment = await lenco.payments.initiatePayment(
-  PaymentRequest(
-    accountId: 'account-id',
-    amount: '10000',
-    recipientAccountNumber: '1234567890',
-    recipientBankCode: '044',
-    narration: 'Payment description',
+final collections = LencoPage.all(
+  (page) => lenco.collections.getCollections(
+    page: page,
+    status: LencoCollectionStatus.successful,
   ),
 );
-```
-
-### Check Payment Status
-
-```dart
-final payment = await lenco.payments.getPaymentStatus(
-  reference: 'payment-reference',
-);
-```
-
-### Bulk Transfer
-
-```dart
-final result = await lenco.payments.initiateBulkTransfer(
-  accountId: 'account-id',
-  transfers: [
-    PaymentRequest(...),
-    PaymentRequest(...),
-  ],
-);
-```
-
-## Error Handling
-
-```dart
-try {
-  await lenco.payments.initiatePayment(request);
-} on LencoAuthenticationException catch (e) {
-  print('Auth error: ${e.message}');
-} on LencoValidationException catch (e) {
-  print('Validation error: ${e.message}');
-  print('Errors: ${e.errors}');
-} on LencoNotFoundException catch (e) {
-  print('Not found: ${e.message}');
-} on LencoNetworkException catch (e) {
-  print('Network error: ${e.message}');
-} on LencoException catch (e) {
-  print('Error: ${e.message}');
+await for (final collection in collections) {
+  print(collection.reference);
 }
 ```
 
-## Exception Types
-
-- `LencoAuthenticationException` - 401: Invalid API key
-- `LencoValidationException` - 400: Invalid request data
-- `LencoNotFoundException` - 404: Resource not found
-- `LencoRateLimitException` - 429: Too many requests
-- `LencoServerException` - 500+: Server error
-- `LencoNetworkException` - Network/timeout error
-- `LencoException` - Base exception
-
-## Configuration Options
+Change timeouts and turn on logs. Personal details and keys are hidden:
 
 ```dart
 final lenco = LencoClient(
   config: LencoConfig(
-    apiKey: 'your-key',
-    baseUrl: 'https://api.lenco.co',
-    version: LencoApiVersion.v1, // or v2
-    timeout: Duration(seconds: 30),
-    debugMode: true,
+    apiKey: apiKey,
+    baseUrl: LencoConfig.sandboxUrl,
+    timeout: const Duration(seconds: 15),
+    logger: debugPrint,
   ),
 );
 ```
-
-## Best Practices
-
-1. ✅ Always verify account before payment
-2. ✅ Use unique references for transactions
-3. ✅ Handle errors specifically
-4. ✅ Close client when done: `lenco.close()`
-5. ✅ Use sandbox for testing
-
-## Common Bank Codes
-
-- Access Bank: `044`
-- GTBank: `058`
-- Zenith Bank: `057`
-- First Bank: `011`
-- UBA: `033`
-- Stanbic IBTC: `221`
-
-*Get full list with `lenco.payments.getBanks()`*
-
-## Testing
-
-```dart
-import 'package:mockito/mockito.dart';
-import 'package:http/http.dart' as http;
-
-class MockClient extends Mock implements http.Client {}
-
-final mockClient = MockClient();
-final lenco = LencoClient(
-  config: LencoConfig(apiKey: 'test'),
-  httpClient: mockClient,
-);
-```
-
-## Development Commands
-
-```bash
-# Get dependencies
-flutter pub get
-
-# Format code
-dart format .
-
-# Analyze code
-dart analyze
-
-# Run tests
-flutter test
-
-# Generate code
-flutter pub run build_runner build --delete-conflicting-outputs
-
-# Publish (dry run)
-flutter pub publish --dry-run
-
-# Publish
-flutter pub publish
-```
-
-## Links
-
-- **Package**: https://pub.dev/packages/lenco_flutter
-- **API Docs**: https://lenco-api.readme.io
-- **GitHub**: https://github.com/wamunyima3/lenco_flutter
-- **Issues**: https://github.com/wamunyima3/lenco_flutter/issues
-
-## Support
-
-📧 Email: wamunyimamukelabai3@gmail.com  
-🐛 Issues: GitHub Issues  
-📖 Docs: README.md
-
----
-
-**Version**: 1.0.0  
-**License**: MIT
