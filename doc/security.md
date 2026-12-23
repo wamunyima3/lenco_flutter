@@ -21,6 +21,8 @@ backend must:
 
 Ask Lenco to allow only your backend's IP address for the live key.
 
+The [server guide](server.md) has an example that does all of this.
+
 ## Confirm payments on the server
 
 Success in the app is for the customer to see. Before you deliver anything,
