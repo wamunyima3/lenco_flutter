@@ -145,6 +145,41 @@ void main() {
       checkout.dispose();
     });
 
+    testWidgets('unexpected gateway errors never leave it stuck', (
+      tester,
+    ) async {
+      const crash = FormatException('bug in the app backend');
+      final gateway = FakeGateway(pay: [crash], status: [crash]);
+      final checkout = fakeCheckout(gateway);
+      await checkout.pay();
+      await tester.pump();
+      expect(checkout.state, isA<LencoCheckoutUnconfirmed>());
+
+      gateway
+        ..status = ['otp-required']
+        ..otp = [crash];
+      checkout.checkAgain();
+      await tester.pump();
+      gateway.status = ['successful'];
+      await checkout.submitOtp('123');
+      await tester.pump();
+      expect(checkout.state, isA<LencoCheckoutSucceeded>());
+      expect(gateway.charges, ['ref-1']);
+      checkout.dispose();
+    });
+
+    testWidgets('resume cannot interrupt a payment being sent', (tester) async {
+      final gateway = FakeGateway(status: ['successful']);
+      final checkout = fakeCheckout(gateway);
+      final payment = checkout.pay();
+      checkout.resume('ref-old');
+      expect((checkout.state as LencoCheckoutSubmitting).reference, 'ref-1');
+      await payment;
+      await tester.pump();
+      expect(checkout.state, isA<LencoCheckoutSucceeded>());
+      checkout.dispose();
+    });
+
     testWidgets('dispose stops the checks', (tester) async {
       final gateway = FakeGateway();
       final checkout = fakeCheckout(gateway);

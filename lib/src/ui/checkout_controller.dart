@@ -154,7 +154,6 @@ class LencoCheckoutController extends ChangeNotifier {
     try {
       final collection = await send();
       _unresolvedReference = reference;
-      _card = _card.withoutCard();
       _receive(reference, collection);
       if (!collection.status.isFinal) _poll(reference);
     } on LencoException catch (error) {
@@ -198,11 +197,18 @@ class LencoCheckoutController extends ChangeNotifier {
           LencoCheckoutWaiting(reference, collection: collection, error: error),
         );
       }
+    } on Exception {
+      // A custom gateway failed in a way we cannot interpret.
+      if (_isWaitingFor(reference)) _poll(reference);
     }
   }
 
   /// Follows a payment that was started earlier.
-  void resume(String reference) => _confirm(reference);
+  ///
+  /// Does nothing while another payment is being sent.
+  void resume(String reference) {
+    if (_state is! LencoCheckoutSubmitting) _confirm(reference);
+  }
 
   /// Checks again after [LencoCheckoutUnconfirmed] or while waiting.
   void checkAgain() {
@@ -285,6 +291,8 @@ class LencoCheckoutController extends ChangeNotifier {
   }
 
   void _receive(String reference, LencoCollection collection) {
+    // Lenco has the payment, so the card is no longer needed.
+    _card = _card.withoutCard();
     if (collection.status.isFinal) {
       _unresolvedReference = null;
       // An older check must not overwrite the result.

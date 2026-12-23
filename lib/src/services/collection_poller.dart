@@ -41,6 +41,12 @@ Stream<LencoCollection> pollCollection(
         await controller.close();
         return;
       }
+    } on Exception catch (error, stackTrace) {
+      // Only a custom checkout gateway can get here.
+      if (isCancelled) return;
+      controller.addError(error, stackTrace);
+      await controller.close();
+      return;
     }
     waited += interval;
     if (waited > timeout) {
