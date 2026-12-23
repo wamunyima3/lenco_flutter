@@ -85,7 +85,7 @@ void main() {
       503: isA<LencoServerException>(),
       418: isA<LencoException>(),
     };
-    cases.forEach((status, matcher) {
+    for (final MapEntry(key: status, value: matcher) in cases.entries) {
       test('HTTP $status keeps the reason and code', () async {
         final server = RecordingClient.json({
           'status': false,
@@ -99,7 +99,7 @@ void main() {
         expect(error.code, LencoErrorCode.invalidOrDuplicateReference);
         expect(error.endpoint, 'banks');
       });
-    });
+    }
 
     test('an HTML error page keeps its HTTP status', () async {
       final server = RecordingClient(
