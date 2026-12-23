@@ -1,9 +1,8 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:lenco_flutter/src/exceptions/lenco_exception.dart';
 import 'package:lenco_flutter/src/models/lenco_webhook_event.dart';
-import 'package:pointycastle/export.dart';
 
 /// Checks that a webhook really came from Lenco.
 ///
@@ -12,17 +11,19 @@ import 'package:pointycastle/export.dart';
 class LencoWebhookVerifier {
   /// Creates a verifier for the account that owns [apiKey].
   LencoWebhookVerifier({required String apiKey})
-    : _hashKey = utf8.encode(_hex(SHA256Digest().process(utf8.encode(apiKey))));
+    : _hmac = Hmac(
+        sha512,
+        utf8.encode('${sha256.convert(utf8.encode(apiKey))}'),
+      );
 
-  final Uint8List _hashKey;
+  final Hmac _hmac;
 
   /// Whether [signature], from the `X-Lenco-Signature` header, matches [body].
   ///
   /// Pass the body exactly as received. Decoding and encoding it again can
   /// change it and break the signature.
   bool isValid({required String body, required String signature}) {
-    final hmac = HMac(SHA512Digest(), 128)..init(KeyParameter(_hashKey));
-    final expected = _hex(hmac.process(utf8.encode(body)));
+    final expected = '${_hmac.convert(utf8.encode(body))}';
     final actual = signature.trim().toLowerCase();
     if (actual.length != expected.length) return false;
     // Compare every character, so timing does not reveal the signature.
@@ -52,7 +53,4 @@ class LencoWebhookVerifier {
     }
     throw const LencoParseException('The webhook is not a JSON object.');
   }
-
-  static String _hex(List<int> bytes) =>
-      bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
 }

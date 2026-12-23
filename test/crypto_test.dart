@@ -21,6 +21,23 @@ void main() {
       });
     });
 
+    test('payloads of every length around a cipher block survive', () {
+      for (var length = 0; length < 40; length++) {
+        final payload = {'a': 'é' * length};
+        final jwe = JweEncryptor(keys.publicKey).encrypt(payload);
+        expect(keys.decrypt(jwe).payload, payload);
+      }
+    });
+
+    test('refuses a key that is too short to be safe', () {
+      final key = LencoEncryptionKey.fromJson(const {
+        'n': 'AQAB',
+        'e': 'AQAB',
+        'kid': 'short',
+      });
+      expect(() => JweEncryptor(key).encrypt(const {}), throwsArgumentError);
+    });
+
     test('the same payload never encrypts to the same text', () {
       final encryptor = JweEncryptor(keys.publicKey);
       expect(encryptor.encrypt({'a': 1}), isNot(encryptor.encrypt({'a': 1})));
