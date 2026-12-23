@@ -48,6 +48,7 @@ analyzer:
     - "**/*.g.dart"
     - "**/*.freezed.dart"
     - "**/*.mocks.dart"
+    - build/**
   errors:
     invalid_annotation_target: ignore
   language:

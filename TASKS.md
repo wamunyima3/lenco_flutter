@@ -32,7 +32,7 @@ unauthenticated route probes of `sandbox.lenco.co` (404 = no such route,
 ## Tasks
 
 - [x] T0 Audit and this file
-- [ ] T1 Snapshot Lenco's v2 spec, with a tool that detects drift
+- [x] T1 Snapshot Lenco's v2 spec, with a tool that detects drift
 - [ ] T2 Remove code that cannot work (v1, 404 routes, unused layers, code generation)
 - [ ] T3 One HTTP client: correct hosts, safe retries, reusable after close, redacted logs, typed errors
 - [ ] T4 Models that match real responses and keep the raw JSON
