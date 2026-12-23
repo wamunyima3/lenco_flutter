@@ -22,6 +22,19 @@ dart run tool/check_docs.dart
 
 CI runs the same checks, plus a pub.dev score check and a coverage floor.
 
+## Branches
+
+Changes move in one direction: `dev`, then `staging`, then `main`.
+
+| Branch | What it holds | Merge from |
+|---|---|---|
+| `dev` | Finished work. Open your pull request here | Feature branches |
+| `staging` | The next release, being tested with the sandbox | `dev` |
+| `main` | What is published, or about to be | `staging` |
+
+Use a merge commit, not a squash, from `dev` to `staging` and from `staging` to
+`main`. Squashing makes the branches drift apart and conflict later.
+
 ## How the code is organized
 
 | Path | What it holds |
@@ -58,5 +71,6 @@ Never commit a key.
 ## Releasing
 
 1. Update `version` in `pubspec.yaml` and add a section to `CHANGELOG.md`.
-2. Merge to `main` with CI passing.
-3. Run `flutter pub publish`.
+2. Merge `dev` into `staging`, and run the sandbox tests there.
+3. Merge `staging` into `main` with CI passing.
+4. Run `flutter pub publish`.
