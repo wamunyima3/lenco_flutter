@@ -1,27 +1,20 @@
-import 'package:lenco_flutter/src/client/http_client.dart';
-import 'package:lenco_flutter/src/models/api_response.dart';
+import 'package:lenco_flutter/src/client/lenco_http_client.dart';
+import 'package:lenco_flutter/src/models/lenco_bank.dart';
+import 'package:lenco_flutter/src/models/lenco_page.dart';
 
-/// Banks lookup (v2)
-class BanksService {
-  final LencoHttpClient _client;
+/// Lists banks and other financial institutions.
+class LencoBanksService {
+  /// Creates the service.
+  const LencoBanksService(this._http);
 
-  BanksService(this._client);
+  final LencoHttpClient _http;
 
-  /// Get supported banks
-  Future<List<Bank>> getBanks() async {
-    final response = await _client.get('banks');
-
-    final apiResponse = LencoApiResponse<List<dynamic>>.fromJson(
-      response,
-      (json) => json as List<dynamic>,
+  /// Lists banks, optionally only those in [country], such as `zm`.
+  Future<LencoPage<LencoBank>> getBanks({String? country}) async {
+    final response = await _http.get(
+      'banks',
+      query: {'country': country?.toLowerCase()},
     );
-
-    if (!apiResponse.status || apiResponse.data == null) {
-      throw Exception(apiResponse.message);
-    }
-
-    return apiResponse.data!
-        .map((e) => Bank.fromJson(e as Map<String, dynamic>))
-        .toList();
+    return response.page(LencoBank.fromJson);
   }
 }

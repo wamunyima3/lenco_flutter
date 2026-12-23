@@ -1,85 +1,50 @@
-import 'package:lenco_flutter/src/client/http_client.dart';
-import 'package:lenco_flutter/src/utils/msisdn.dart';
-import 'package:lenco_flutter/src/models/api_response.dart';
+import 'package:lenco_flutter/src/client/lenco_http_client.dart';
+import 'package:lenco_flutter/src/models/lenco_account.dart';
+import 'package:lenco_flutter/src/models/mobile_money_operator.dart';
+import 'package:lenco_flutter/src/utils/lenco_phone.dart';
 
-/// Resolve endpoints (v2)
-class ResolveService {
-  final LencoHttpClient _client;
+/// Looks up who an account belongs to. Do this before sending money.
+class LencoResolveService {
+  /// Creates the service.
+  const LencoResolveService(this._http);
 
-  ResolveService(this._client);
+  final LencoHttpClient _http;
 
-  /// Resolve bank account name/owner details
-  Future<Map<String, dynamic>> bankAccount({
+  /// Looks up a bank account. Get [bankId] from the banks service.
+  Future<LencoAccountDetails> bankAccount({
     required String accountNumber,
-    required String bankCode,
-  }) async {
-    final body = {'accountNumber': accountNumber, 'bankCode': bankCode};
+    required String bankId,
+    String? country,
+  }) => _resolve('bank-account', {
+    'accountNumber': accountNumber,
+    'bankId': bankId,
+    'country': country?.toLowerCase(),
+  });
 
-    final response = await _client.post('resolve/bank-account', body: body);
-    final apiResponse = LencoApiResponse<Map<String, dynamic>>.fromJson(
-      response,
-      (json) => json as Map<String, dynamic>,
-    );
-    if (!apiResponse.status || apiResponse.data == null) {
-      throw Exception(apiResponse.message);
-    }
-    return apiResponse.data!;
-  }
-
-  /// Resolve mobile money (owner) details
-  Future<Map<String, dynamic>> mobileMoney({
+  /// Looks up a mobile money account.
+  Future<LencoAccountDetails> mobileMoney({
     required String phone,
-    required String operator,
-    String country = 'ZM',
-  }) async {
-    final normalizedPhone = MsisdnUtils.toMsisdn(phone);
-    final normalizedOperator = operator.toLowerCase();
-    final body = {
-      'phone': normalizedPhone,
-      'operator': normalizedOperator,
-      'country': country,
-    };
+    required MobileMoneyOperator operator,
+    String country = 'zm',
+  }) => _resolve('mobile-money', {
+    'phone': LencoPhone.normalize(phone, country: country),
+    'operator': operator.value,
+    'country': country.toLowerCase(),
+  });
 
-    final response = await _client.post('resolve/mobile-money', body: body);
-    final apiResponse = LencoApiResponse<Map<String, dynamic>>.fromJson(
-      response,
-      (json) => json as Map<String, dynamic>,
-    );
-    if (!apiResponse.status || apiResponse.data == null) {
-      throw Exception(apiResponse.message);
-    }
-    return apiResponse.data!;
-  }
+  /// Looks up a Lenco merchant till.
+  Future<LencoAccountDetails> lencoMerchant({required String tillNumber}) =>
+      _resolve('lenco-merchant', {'tillNumber': tillNumber});
 
-  /// Resolve lenco-money
-  Future<Map<String, dynamic>> lencoMoney({
-    required String accountNumber,
-  }) async {
-    final body = {'accountNumber': accountNumber};
-    final response = await _client.post('resolve/lenco-money', body: body);
-    final apiResponse = LencoApiResponse<Map<String, dynamic>>.fromJson(
-      response,
-      (json) => json as Map<String, dynamic>,
+  Future<LencoAccountDetails> _resolve(
+    String type,
+    Map<String, Object?> body,
+  ) async {
+    final response = await _http.post(
+      'resolve/$type',
+      body: body,
+      isRepeatable: true,
     );
-    if (!apiResponse.status || apiResponse.data == null) {
-      throw Exception(apiResponse.message);
-    }
-    return apiResponse.data!;
-  }
-
-  /// Resolve lenco-merchant
-  Future<Map<String, dynamic>> lencoMerchant({
-    required String merchantId,
-  }) async {
-    final body = {'merchantId': merchantId};
-    final response = await _client.post('resolve/lenco-merchant', body: body);
-    final apiResponse = LencoApiResponse<Map<String, dynamic>>.fromJson(
-      response,
-      (json) => json as Map<String, dynamic>,
-    );
-    if (!apiResponse.status || apiResponse.data == null) {
-      throw Exception(apiResponse.message);
-    }
-    return apiResponse.data!;
+    return response.object(LencoAccountDetails.fromJson);
   }
 }

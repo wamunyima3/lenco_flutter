@@ -1,64 +1,48 @@
-import 'package:lenco_flutter/src/client/http_client.dart';
-import 'package:lenco_flutter/src/models/api_response.dart';
+import 'package:lenco_flutter/src/client/lenco_http_client.dart';
+import 'package:lenco_flutter/src/models/lenco_collection.dart';
+import 'package:lenco_flutter/src/models/lenco_page.dart';
+import 'package:lenco_flutter/src/models/lenco_settlement.dart';
+import 'package:lenco_flutter/src/utils/request_values.dart';
 
-/// Service for settlement management - API v2
-class SettlementsService {
-  final LencoHttpClient _client;
+/// Reads payouts of your collections.
+class LencoSettlementsService {
+  /// Creates the service.
+  const LencoSettlementsService(this._http);
 
-  SettlementsService(this._client);
+  final LencoHttpClient _http;
 
-  /// Get all settlements
+  /// Lists settlements, optionally filtered.
   ///
-  /// Example:
-  /// ```dart
-  /// final settlements = await lenco.settlements.getSettlements(
-  ///   page: 1,
-  ///   limit: 20,
-  /// );
-  /// ```
-  Future<List<Settlement>> getSettlements({
-    int page = 1,
-    int limit = 50,
-    String? status,
+  /// [type] is `instant` or `next-day`.
+  Future<LencoPage<LencoSettlement>> getSettlements({
+    int? page,
+    DateTime? from,
+    DateTime? to,
+    LencoSettlementStatus? status,
+    String? type,
+    LencoCollectionType? collectionType,
+    String? country,
   }) async {
-    final queryParams = {
-      'page': page,
-      'limit': limit,
-      if (status != null) 'status': status,
-    };
-
-    final response = await _client.get(
+    final response = await _http.get(
       'settlements',
-      queryParameters: queryParams,
+      query: {
+        'page': page,
+        'from': RequestValues.date(from),
+        'to': RequestValues.date(to),
+        'status': status?.value,
+        'type': type,
+        'collectionType': collectionType?.value,
+        'country': country?.toLowerCase(),
+      },
     );
-
-    final apiResponse = LencoApiResponse<List<dynamic>>.fromJson(
-      response,
-      (json) => json as List<dynamic>,
-    );
-
-    if (!apiResponse.status || apiResponse.data == null) {
-      throw Exception(apiResponse.message);
-    }
-
-    return apiResponse.data!
-        .map((json) => Settlement.fromJson(json as Map<String, dynamic>))
-        .toList();
+    return response.page(LencoSettlement.fromJson);
   }
 
-  /// Get settlement by ID
-  Future<Settlement> getSettlementById(String settlementId) async {
-    final response = await _client.get('settlements/$settlementId');
-
-    final apiResponse = LencoApiResponse<Map<String, dynamic>>.fromJson(
-      response,
-      (json) => json as Map<String, dynamic>,
+  /// Gets one settlement.
+  Future<LencoSettlement> getSettlementById(String id) async {
+    final response = await _http.get(
+      'settlements/${RequestValues.pathSegment(id, 'id')}',
     );
-
-    if (!apiResponse.status || apiResponse.data == null) {
-      throw Exception(apiResponse.message);
-    }
-
-    return Settlement.fromJson(apiResponse.data!);
+    return response.object(LencoSettlement.fromJson);
   }
 }
