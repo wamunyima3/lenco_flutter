@@ -1,249 +1,140 @@
-import 'package:lenco_flutter/src/client/http_client.dart';
-import 'package:lenco_flutter/src/models/api_response.dart';
-import 'package:lenco_flutter/src/utils/msisdn.dart';
+import 'package:lenco_flutter/src/client/lenco_http_client.dart';
+import 'package:lenco_flutter/src/crypto/jwe_encryptor.dart';
+import 'package:lenco_flutter/src/models/lenco_card_payment.dart';
+import 'package:lenco_flutter/src/models/lenco_collection.dart';
+import 'package:lenco_flutter/src/models/lenco_page.dart';
+import 'package:lenco_flutter/src/models/mobile_money_operator.dart';
+import 'package:lenco_flutter/src/services/collection_poller.dart';
+import 'package:lenco_flutter/src/services/encryption_service.dart';
+import 'package:lenco_flutter/src/utils/lenco_phone.dart';
+import 'package:lenco_flutter/src/utils/request_values.dart';
 
-/// Service for payment collections (accepting payments) - API v2
-class CollectionsService {
-  final LencoHttpClient _client;
+/// Requests payments from customers.
+///
+/// Amounts are in major units: `10.75` means ten kwacha and 75 ngwee.
+class LencoCollectionsService {
+  /// Creates the service.
+  const LencoCollectionsService(this._http, this._encryption);
 
-  CollectionsService(this._client);
+  final LencoHttpClient _http;
+  final LencoEncryptionService _encryption;
 
-  /// Create a collection (accept payment from mobile money)
-  @Deprecated('Use createMobileMoneyCollectionV2 with phone/operator/country')
+  /// Sends a payment prompt to a customer's phone.
   ///
-  /// Example:
-  /// ```dart
-  /// final collection = await lenco.collections.createMobileMoneyCollection(
-  ///   CollectionRequest(
-  ///     amount: '10000',
-  ///     currency: 'NGN',
-  ///     reference: 'TXN-123456',
-  ///   ),
-  ///   phoneNumber: '08012345678',
-  ///   provider: 'MTN',
-  /// );
-  /// ```
-  Future<CollectionResponse> createMobileMoneyCollection({
-    required CollectionRequest request,
-    required String phoneNumber,
-    required String provider,
-  }) async {
-    final body = {
-      ...request.toJson(),
-      'phoneNumber': phoneNumber,
-      'provider': provider,
-    };
-
-    final response = await _client.post('collections/mobile-money', body: body);
-
-    final apiResponse = LencoApiResponse<Map<String, dynamic>>.fromJson(
-      response,
-      (json) => json as Map<String, dynamic>,
-    );
-
-    if (!apiResponse.status || apiResponse.data == null) {
-      throw Exception(apiResponse.message);
-    }
-
-    return CollectionResponse.fromJson(apiResponse.data!);
-  }
-
-  /// v2 Mobile Money collection with operator/country/phone (MSISDN) fields
-  ///
-  /// Request body keys (v2): amount, currency, reference, phone, operator, country
-  /// - operator: 'airtel' | 'mtn' | 'zamtel'
-  /// - country: 'ZM'
-  Future<CollectionResponse> createMobileMoneyCollectionV2({
-    required CollectionRequest request,
+  /// The result is usually `payOffline`: ask the customer to approve on their
+  /// phone, then follow the payment with [watchCollection].
+  Future<LencoCollection> createMobileMoneyCollection({
+    required num amount,
+    required String reference,
     required String phone,
-    required String operator,
-    String country = 'ZM',
+    required MobileMoneyOperator operator,
+    String country = 'zm',
+    LencoFeeBearer? bearer,
   }) async {
-    // Optional preflight validation/warning (log only)
-    final detected = MsisdnUtils.detectOperator(phone);
-    if (detected != null && detected.toLowerCase() != operator.toLowerCase()) {
-      // best-effort warning via client's logger if available
-      _client.config.logger?.call(
-        '[Lenco] Warning: MSISDN suggests $detected but operator provided is $operator',
-      );
-    }
-
-    final msisdn = MsisdnUtils.toMsisdn(phone);
-    final normalizedOperator = operator.toLowerCase();
-    final body = {
-      ...request.toJson(),
-      'phone': msisdn,
-      'operator': normalizedOperator,
-      'country': country,
-    };
-
-    final response = await _client.post('collections/mobile-money', body: body);
-
-    final apiResponse = LencoApiResponse<Map<String, dynamic>>.fromJson(
-      response,
-      (json) => json as Map<String, dynamic>,
+    final response = await _http.post(
+      'collections/mobile-money',
+      body: {
+        'amount': RequestValues.amount(amount),
+        'reference': RequestValues.reference(reference),
+        'phone': LencoPhone.normalize(phone, country: country),
+        'operator': operator.value,
+        'country': country.toLowerCase(),
+        'bearer': bearer?.value,
+      },
     );
-
-    if (!apiResponse.status || apiResponse.data == null) {
-      throw Exception(apiResponse.message);
-    }
-
-    return CollectionResponse.fromJson(apiResponse.data!);
+    return response.object(LencoCollection.fromJson);
   }
 
-  /// Submit OTP for mobile money collection
+  /// Submits the one-time password for a collection that is `otpRequired`.
   ///
-  /// Example:
-  /// ```dart
-  /// final result = await lenco.collections.submitMobileMoneyOtp(
-  ///   collectionId: 'col-123',
-  ///   otp: '123456',
-  /// );
-  /// ```
-  Future<CollectionResponse> submitMobileMoneyOtp({
+  /// This route exists in Lenco's API but is missing from its v2 reference.
+  Future<LencoCollection> submitMobileMoneyOtp({
     required String collectionId,
     required String otp,
   }) async {
-    // v2: send id and otp in body as per docs
-    final body = {'id': collectionId, 'otp': otp};
-
-    final response = await _client.post(
+    final response = await _http.post(
       'collections/mobile-money/submit-otp',
-      body: body,
+      body: {'id': collectionId, 'otp': otp},
     );
-
-    final apiResponse = LencoApiResponse<Map<String, dynamic>>.fromJson(
-      response,
-      (json) => json as Map<String, dynamic>,
-    );
-
-    if (!apiResponse.status || apiResponse.data == null) {
-      throw Exception(apiResponse.message);
-    }
-
-    return CollectionResponse.fromJson(apiResponse.data!);
+    return response.object(LencoCollection.fromJson);
   }
 
-  /// v2 OTP submission (same endpoint, confirm parity with v2 backend)
-  Future<CollectionResponse> submitMobileMoneyOtpV2({
-    required String collectionId,
-    required String otp,
-  }) async {
-    return submitMobileMoneyOtp(collectionId: collectionId, otp: otp);
-  }
-
-  /// Create a card collection (accept payment via card)
+  /// Charges a card.
   ///
-  /// Example:
-  /// ```dart
-  /// final collection = await lenco.collections.createCardCollection(
-  ///   CollectionRequest(
-  ///     amount: '10000',
-  ///     currency: 'NGN',
-  ///     reference: 'TXN-123456',
-  ///   ),
-  ///   cardNumber: '4532015112830366',
-  ///   expiryMonth: '12',
-  ///   expiryYear: '25',
-  ///   cvv: '123',
-  /// );
-  /// ```
-  Future<CollectionResponse> createCardCollection({
-    required CollectionRequest request,
-    required String cardNumber,
-    required String expiryMonth,
-    required String expiryYear,
-    required String cvv,
-    String? cardHolderName,
-  }) async {
-    final body = {
-      ...request.toJson(),
-      'cardNumber': cardNumber,
-      'expiryMonth': expiryMonth,
-      'expiryYear': expiryYear,
-      'cvv': cvv,
-      if (cardHolderName != null) 'cardHolderName': cardHolderName,
-    };
-
-    final response = await _client.post('collections/card', body: body);
-
-    final apiResponse = LencoApiResponse<Map<String, dynamic>>.fromJson(
-      response,
-      (json) => json as Map<String, dynamic>,
-    );
-
-    if (!apiResponse.status || apiResponse.data == null) {
-      throw Exception(apiResponse.message);
-    }
-
-    return CollectionResponse.fromJson(apiResponse.data!);
+  /// The payment is encrypted with a freshly fetched key, as Lenco requires.
+  /// If the result is `threeDsAuthRequired`, open its `authorizationUrl`, then
+  /// follow the payment with [watchCollection].
+  Future<LencoCollection> createCardCollection(LencoCardPayment payment) async {
+    final payload = payment.toJson();
+    final key = await _encryption.getEncryptionKey();
+    return createEncryptedCardCollection(JweEncryptor(key).encrypt(payload));
   }
 
-  /// Get all collections
-  ///
-  /// Example:
-  /// ```dart
-  /// final collections = await lenco.collections.getCollections(
-  ///   page: 1,
-  ///   limit: 20,
-  /// );
-  /// ```
-  Future<List<CollectionResponse>> getCollections({
-    int page = 1,
-    int limit = 50,
-  }) async {
-    final queryParams = {'page': page, 'limit': limit};
+  /// Charges a card using a payload that is already encrypted.
+  Future<LencoCollection> createEncryptedCardCollection(
+    String encryptedPayload,
+  ) async {
+    final response = await _http.post(
+      'collections/card',
+      body: {'encryptedPayload': encryptedPayload},
+    );
+    // Lenco puts the authorization URL next to `data`, not inside it.
+    final meta = response.meta;
+    return response.object(
+      (json) => LencoCollection.fromJson({'meta': ?meta, ...json}),
+    );
+  }
 
-    final response = await _client.get(
+  /// Lists collections, optionally filtered.
+  Future<LencoPage<LencoCollection>> getCollections({
+    int? page,
+    DateTime? from,
+    DateTime? to,
+    LencoCollectionStatus? status,
+    LencoCollectionType? type,
+    String? country,
+  }) async {
+    final response = await _http.get(
       'collections',
-      queryParameters: queryParams,
+      query: {
+        'page': page,
+        'from': RequestValues.date(from),
+        'to': RequestValues.date(to),
+        'status': status?.value,
+        'type': type?.value,
+        'country': country?.toLowerCase(),
+      },
     );
-
-    final apiResponse = LencoApiResponse<List<dynamic>>.fromJson(
-      response,
-      (json) => json as List<dynamic>,
-    );
-
-    if (!apiResponse.status || apiResponse.data == null) {
-      throw Exception(apiResponse.message);
-    }
-
-    return apiResponse.data!
-        .map(
-          (json) => CollectionResponse.fromJson(json as Map<String, dynamic>),
-        )
-        .toList();
+    return response.page(LencoCollection.fromJson);
   }
 
-  /// Get collection by ID
-  Future<CollectionResponse> getCollectionById(String collectionId) async {
-    final response = await _client.get('collections/$collectionId');
-
-    final apiResponse = LencoApiResponse<Map<String, dynamic>>.fromJson(
-      response,
-      (json) => json as Map<String, dynamic>,
+  /// Gets a collection by Lenco's id.
+  Future<LencoCollection> getCollectionById(String id) async {
+    final response = await _http.get(
+      'collections/${RequestValues.pathSegment(id, 'id')}',
     );
-
-    if (!apiResponse.status || apiResponse.data == null) {
-      throw Exception(apiResponse.message);
-    }
-
-    return CollectionResponse.fromJson(apiResponse.data!);
+    return response.object(LencoCollection.fromJson);
   }
 
-  /// Get collection status by reference
-  Future<CollectionResponse> getCollectionStatus(String reference) async {
-    final response = await _client.get('collections/status/$reference');
-
-    final apiResponse = LencoApiResponse<Map<String, dynamic>>.fromJson(
-      response,
-      (json) => json as Map<String, dynamic>,
+  /// Gets a collection by your [reference].
+  Future<LencoCollection> getCollectionStatus(String reference) async {
+    final response = await _http.get(
+      'collections/status/${RequestValues.pathSegment(reference, 'reference')}',
     );
-
-    if (!apiResponse.status || apiResponse.data == null) {
-      throw Exception(apiResponse.message);
-    }
-
-    return CollectionResponse.fromJson(apiResponse.data!);
+    return response.object(LencoCollection.fromJson);
   }
+
+  /// Follows a collection until it succeeds or fails.
+  ///
+  /// Emits each change. The stream closes after the final status, or after
+  /// [timeout] if there is none. Losing the connection does not end it.
+  Stream<LencoCollection> watchCollection(
+    String reference, {
+    Duration interval = const Duration(seconds: 5),
+    Duration timeout = const Duration(minutes: 10),
+  }) => pollCollection(
+    () => getCollectionStatus(reference),
+    interval: interval,
+    timeout: timeout,
+  );
 }

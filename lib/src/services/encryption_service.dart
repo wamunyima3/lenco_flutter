@@ -1,21 +1,16 @@
-import 'package:lenco_flutter/src/client/http_client.dart';
-import 'package:lenco_flutter/src/models/api_response.dart';
+import 'package:lenco_flutter/src/client/lenco_http_client.dart';
+import 'package:lenco_flutter/src/models/lenco_encryption_key.dart';
 
-class EncryptionService {
-  final LencoHttpClient _client;
+/// Fetches the public key used to encrypt card payments.
+class LencoEncryptionService {
+  /// Creates the service.
+  const LencoEncryptionService(this._http);
 
-  EncryptionService(this._client);
+  final LencoHttpClient _http;
 
-  /// Fetch the API encryption key
-  Future<String> getEncryptionKey() async {
-    final response = await _client.get('encryption-key');
-    final apiResponse = LencoApiResponse<Map<String, dynamic>>.fromJson(
-      response,
-      (json) => json as Map<String, dynamic>,
-    );
-    if (!apiResponse.status || apiResponse.data == null) {
-      throw Exception(apiResponse.message);
-    }
-    return apiResponse.data!['key'] as String;
+  /// Gets the current key. Lenco can change it at any time, so do not store it.
+  Future<LencoEncryptionKey> getEncryptionKey() async {
+    final response = await _http.get('encryption-key');
+    return response.object(LencoEncryptionKey.fromJson);
   }
 }

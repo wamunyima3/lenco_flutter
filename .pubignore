@@ -1,4 +1,13 @@
+# Development only. pub.dev users do not need these.
+.dart_tool/
+.github/
 build/
 coverage/
+example/build/
 *.iml
-
+.env
+.env.*
+.metadata
+TASKS.md
+test/
+tool/
