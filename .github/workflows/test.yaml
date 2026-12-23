@@ -27,6 +27,7 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed .
       - run: dart analyze --fatal-infos
       - run: dart run tool/check_docs.dart
+      - run: node --test example/server/server.test.mjs
       - run: flutter test --coverage
       - run: dart run tool/check_coverage.dart 90
 
